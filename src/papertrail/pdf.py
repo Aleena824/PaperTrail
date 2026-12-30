@@ -3,12 +3,15 @@ import re
 
 import pymupdf
 
+NUMBER = r"([1-9]|1[0-5])(\.\d{1,2})*"
+
 HEADING = re.compile(
     r"^((?i:abstract|references|acknowledge?ments?)"
-    r"|(\d{1,2}(\.\d{1,2})*|[IVX]{1,5})\.?\s+[A-Z][A-Za-z ,:\-]{2,60})$"
+    rf"|({NUMBER}|[IVX]{{1,5}})\.?\s+[A-Z][A-Za-z ,:()\-]{{2,60}})$"
 )
 # arXiv often puts the section number and its title on separate lines.
-NUMBER_LINE = re.compile(r"^(\d{1,2}(\.\d{1,2})*|[IVX]{1,5}\.)$")
+NUMBER_LINE = re.compile(rf"^({NUMBER}|[IVX]{{1,5}}\.)$")
+
 MAX_WORDS = 1000  # keeps each request small enough for the free tier
 
 
