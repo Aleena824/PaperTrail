@@ -9,7 +9,7 @@ Computer science is vast, and a long reading list is easy to put off. Most of th
 
 ## Features
 | Command | What it does |
-|---|---|---|
+|---|---|
 | `add <pdf>` | Splits a paper into sections and extracts concepts and prerequisites |
 | `concepts` | Lists stored concepts and how many sections explain each |
 | `know <concept>` | Marks a concept as understood |
