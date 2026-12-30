@@ -6,15 +6,14 @@ from groq import GroqError
 from rich.console import Console
 from rich.table import Table
 
-from . import db, llm, pdf
+from . import db, llm, pdf, solver
 
 app = typer.Typer(help="Find the least you need to read.", no_args_is_help=True)
 console = Console()
 
-
+#Reads a PDF and store its concepts. Safe to re-run if it stops halfway.
 @app.command()
 def add(file: Path = typer.Argument(..., exists=True, dir_okay=False)):
-    """Reads a PDF and store its concepts. Safe to re-run if it stops halfway."""
     sections = pdf.read_sections(str(file))
     if not sections:
         console.print("No text found. Is this a scanned PDF?")
@@ -37,25 +36,40 @@ def add(file: Path = typer.Argument(..., exists=True, dir_okay=False)):
 
     console.print("Done.")
 
-
+#Mark a concept as already understood.
 @app.command()
 def know(concept: str):
-    """Mark a concept as already understood."""
     if db.mark_known(db.connect(), concept):
         console.print(f"Marked as known: {concept}", markup=False)
     else:
         console.print("Not found. Run 'papertrail concepts' to see the names.")
         raise typer.Exit(1)
 
-
+#List stored concepts.
 @app.command()
 def concepts():
-    """List stored concepts."""
     table = Table("Concept", "Sections", "Known")
     for name, known, count in db.list_concepts(db.connect()):
         table.add_row(name, str(count), "yes" if known else "")
     console.print(table)
 
+#Building a reading path for the user's question.
+@app.command()
+def solve(question: str, minutes: float = typer.Option(60, "--time", help="Minutes you have.")):
+    sections, requires, names, known = db.load_for_solver(db.connect())
+    targets = solver.expand(solver.match(question, names), requires, known)
+    path = solver.order(solver.choose(sections, targets, minutes), requires)
+    if not path:
+        console.print("Nothing to read: no match, all known, or too little time.")
+        return
+    for number, section in enumerate(path, start=1):
+        console.print(f"{number}. {section['paper']}: {section['heading']} "
+                      f"({solver.minutes_for(section):.0f} min)", markup=False)
+        covers = ", ".join(sorted(section["concepts"] & targets))
+        console.print(f"   covers: {covers}", markup=False)
+    total = sum(map(solver.minutes_for, path))
+    missed = targets - set().union(*(s["concepts"] for s in path))
+    console.print(f"Total: {total:.0f} min. Not covered: {len(missed)} concepts.")
 
 if __name__ == "__main__":
     app()
