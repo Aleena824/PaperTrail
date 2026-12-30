@@ -70,3 +70,25 @@ def list_concepts(conn) -> list[tuple[str, int, int]]:
         "SELECT c.name, c.known, COUNT(sc.section_id) FROM concepts c "
         "LEFT JOIN section_concepts sc ON sc.concept_id = c.id "
         "GROUP BY c.id ORDER BY COUNT(sc.section_id) DESC, c.name").fetchall()
+
+def load_for_solver(conn):
+    sections = {
+        row[0]: {"paper": row[1], "heading": row[2], "words": row[3], "concepts": set()}
+        for row in conn.execute(
+            "SELECT s.id, p.title, s.heading, s.word_count "
+            "FROM sections s JOIN papers p ON p.id = s.paper_id "
+            "ORDER BY p.id, s.position")
+    }
+    for section_id, name in conn.execute(
+            "SELECT sc.section_id, c.name FROM section_concepts sc "
+            "JOIN concepts c ON c.id = sc.concept_id"):
+        sections[section_id]["concepts"].add(name)
+    requires = {}
+    for concept, needed in conn.execute(
+            "SELECT a.name, b.name FROM prerequisites p "
+            "JOIN concepts a ON a.id = p.concept_id "
+            "JOIN concepts b ON b.id = p.requires_id"):
+        requires.setdefault(concept, set()).add(needed)
+    names = {r[0] for r in conn.execute("SELECT name FROM concepts")}
+    known = {r[0] for r in conn.execute("SELECT name FROM concepts WHERE known = 1")}
+    return list(sections.values()), requires, names, known
