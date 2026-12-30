@@ -23,9 +23,21 @@ def has_section(conn, paper_id: int, position: int) -> bool:
         row = conn.execute("SELECT 1 FROM sections WHERE paper_id = ? AND position = ?", (paper_id, position)).fetchone()
         return row is not None
 
+ALIASES = {
+    "rag": "retrieval augmented generation",
+    "llm": "large language model",
+    "rerank": "reranking",
+    "query rewrite": "query rewriting",
+    "rag evaluation": "evaluation framework",
+}
+VAGUE = {"ecosystem", "task", "tools", "repetition", "modular",
+         "required abilities", "production ready", "metrics"}
+
 #Removes extra spaces and lowercases a name
-def _clean(name:str) -> str:
-    return " ".join(name.lower().split())
+def _clean(name: str) -> str:
+    name = " ".join(name.lower().replace("-", " ").replace("_", " ").split())
+    name = ALIASES.get(name, name)
+    return "" if name in VAGUE else name
 
 #Adds a concept if needed and returns its id
 def _concept_id(conn, name:str) -> int:
