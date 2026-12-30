@@ -44,6 +44,8 @@ def _concept_id(conn, name:str) -> int:
     conn.execute("INSERT OR IGNORE INTO concepts (name) VALUES (?)", (name,))
     return conn.execute("SELECT id FROM concepts WHERE name = ?", (name,)).fetchone()[0]
 
+#Each section is saved to the database so progress is not lost when a run is stopped by rate limit 
+# and when the command is run again, it resumes from where it left off
 def save_section(conn, paper_id :int, position: int, heading: str, section_text: str, found: Extraction) -> None:
     with conn:
         section_id = conn.execute("INSERT INTO sections (paper_id, heading, position, section_text, word_count)" "VALUES (?,?,?,?,?)", (paper_id, heading, position, section_text, len(section_text.split())),).lastrowid

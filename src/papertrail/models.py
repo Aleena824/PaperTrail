@@ -11,6 +11,7 @@ class Extraction(BaseModel):
     concepts: list[str] = Field(default_factory=list) #many concepts in a list
     prerequisites: list[Prerequisite] = Field(default_factory=list) #prerequisites is the Prerequisite class
 
+#The drop_bad_items function drops malformed prerequisite entries so one bad item does not lose an entire section
     @field_validator("prerequisites", mode="before")
     @classmethod
     def drop_bad_items(cls, items):

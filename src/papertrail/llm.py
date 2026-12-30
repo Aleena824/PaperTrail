@@ -29,7 +29,7 @@ def extract_concepts(heading: str, text: str, attempts: int = 3) -> Extraction:
     client = Groq(api_key = os.getenv("PAPERTRAIL_API_KEY"), max_retries=6)
     error = None
 
-    for _ in range(attempts):
+    for _ in range(attempts): #attempts are set to 3, so invalid replies are retried upto 3 attempts per section
         try:
             response = client.chat.completions.create(
                 model=MODEL,
