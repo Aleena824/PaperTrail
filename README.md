@@ -1,5 +1,7 @@
 # PaperTrail
 
+Video demo: https://youtu.be/mu7WWc3m5Nc
+
 **Find the least you need to read.**
 
 PaperTrail is a command-line tool for students, developers and researchers facing a pile of papers. It maps which concepts each section explains, then suggests what to read, and in what order, based on what you already know.
