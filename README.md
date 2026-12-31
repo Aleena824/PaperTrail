@@ -95,3 +95,4 @@ tests/
 - Some prerequisites are not explained by any section, so they are listed for you to look up.
 - Greedy selection is fast but not always optimal.
 - Section text, questions and concept names are sent to Groq, so don't add private documents.
+- Concept extraction accuracy has not been measured yet.

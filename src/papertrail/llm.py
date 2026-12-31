@@ -46,3 +46,23 @@ def extract_concepts(heading: str, text: str, attempts: int = 3) -> Extraction:
             error = exc  
 
     raise RuntimeError(f"No valid answer for section '{heading}': {error}")
+
+#Choose the few stored concepts needed to answer the question (one request)
+def pick_concepts(question: str, names: set[str]) -> set[str]:
+    client = Groq(api_key=os.getenv("PAPERTRAIL_API_KEY"), max_retries=2)
+    response = client.chat.completions.create(
+        model=MODEL,
+        messages=[
+            {"role": "system", "content":
+                "Pick at most 8 concepts from the list that a reader most needs to "
+                "answer the question. Copy names exactly. Reply with JSON only: "
+                '{"concepts": ["..."]}'},
+            {"role": "user", "content":
+                f"Question: {question}\n\nList:\n" + "\n".join(sorted(names))},
+        ],
+        response_format={"type": "json_object"},
+        reasoning_effort="low",
+        temperature=0,
+    )
+    found = Extraction.model_validate_json(response.choices[0].message.content or "")
+    return set(found.concepts) & names

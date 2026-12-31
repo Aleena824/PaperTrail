@@ -1,4 +1,4 @@
-import sqlite3
+import sqlite3, re
 from pathlib import Path
 
 from .models import Extraction
@@ -35,7 +35,7 @@ VAGUE = {"ecosystem", "task", "tools", "repetition", "modular",
 
 #Removes extra spaces and lowercases a name
 def _clean(name: str) -> str:
-    name = " ".join(name.lower().replace("-", " ").replace("_", " ").split())
+    name = " ".join(re.sub(r"[^\w\s/]|_", " ", name.lower()).split())
     name = ALIASES.get(name, name)
     return "" if name in VAGUE else name
 
@@ -60,9 +60,10 @@ def save_section(conn, paper_id :int, position: int, heading: str, section_text:
                 conn.execute("INSERT OR IGNORE INTO prerequisites VALUES (?, ?)", (_concept_id(conn, concept), _concept_id(conn, requires)))
 
 def mark_known(conn, name: str) -> bool:
+    ids = [(i,) for i, stored in conn.execute("SELECT id, name FROM concepts") if _clean(stored) == _clean(name)]
     with conn:
-        cursor = conn.execute("UPDATE concepts SET known = 1 WHERE name = ?", (_clean(name),))
-    return cursor.rowcount > 0
+        conn.executemany("UPDATE concepts SET known = 1 WHERE id = ?", ids)
+    return bool(ids)
 
 
 def list_concepts(conn) -> list[tuple[str, int, int]]:
@@ -82,13 +83,13 @@ def load_for_solver(conn):
     for section_id, name in conn.execute(
             "SELECT sc.section_id, c.name FROM section_concepts sc "
             "JOIN concepts c ON c.id = sc.concept_id"):
-        sections[section_id]["concepts"].add(name)
+        sections[section_id]["concepts"].add(_clean(name))
     requires = {}
     for concept, needed in conn.execute(
             "SELECT a.name, b.name FROM prerequisites p "
             "JOIN concepts a ON a.id = p.concept_id "
             "JOIN concepts b ON b.id = p.requires_id"):
-        requires.setdefault(concept, set()).add(needed)
-    names = {r[0] for r in conn.execute("SELECT name FROM concepts")}
-    known = {r[0] for r in conn.execute("SELECT name FROM concepts WHERE known = 1")}
+        requires.setdefault(concept, set()).add(_clean(needed))
+    names = {_clean(r[0]) for r in conn.execute("SELECT name FROM concepts")}
+    known = {_clean(r[0]) for r in conn.execute("SELECT name FROM concepts WHERE known = 1")}
     return list(sections.values()), requires, names, known
